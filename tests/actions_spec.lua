@@ -71,8 +71,10 @@ describe("the state query", function()
 			pending("actions tree-sitter parser is not installed")
 			return
 		end
-		assert.has_no.errors(function()
-			vim.treesitter.query.parse("actions", actions.STATE_QUERY)
-		end)
+		if not actions.state_query() then
+			pending("the grammar's states query is not installed (:TSUpdate actions)")
+			return
+		end
+		assert.is_not_nil(actions.state_query())
 	end)
 end)

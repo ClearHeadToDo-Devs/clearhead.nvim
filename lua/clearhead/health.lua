@@ -85,7 +85,7 @@ local function grammar_drift(parser_version, cli_output)
 end
 
 -- Queries nvim-treesitter installs alongside the parser from tree-sitter-actions.
-local GRAMMAR_QUERIES = { "highlights", "folds", "indents" }
+local GRAMMAR_QUERIES = { "highlights", "folds", "indents", "states" }
 
 -- Compiles every query the plugin relies on against the installed parser. A
 -- parser that drifted from its queries fails here instead of silently
@@ -111,9 +111,6 @@ local check_queries = function()
 			return vim.treesitter.query.get("actions", name)
 		end)
 	end
-	check("state", function()
-		return vim.treesitter.query.parse("actions", require("clearhead.actions").STATE_QUERY)
-	end)
 
 	if #compiled > 0 then
 		vim.health.ok("queries: " .. table.concat(compiled, ", "))

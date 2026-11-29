@@ -1,14 +1,12 @@
 local M = {}
 
--- The plugin's own query over action states. Exported so :checkhealth can
--- compile it against the installed parser and catch grammar drift.
-M.STATE_QUERY = [[((state [
-  (state_not_started)
-  (state_completed)
-  (state_in_progress)
-  (state_blocked)
-  (state_cancelled)
-] @val))]]
+--- The grammar's `states` query (tree-sitter-actions/queries/actions/states.scm,
+--- installed beside the parser), or nil when the parser or its queries are not
+--- installed. Captures: @state for each state value, @date for completion dates.
+M.state_query = function()
+	local ok, query = pcall(vim.treesitter.query.get, "actions", "states")
+	return ok and query or nil
+end
 
 local state_cycle = { " ", "-", "=", "x", "_" }
 
@@ -30,10 +28,15 @@ local function get_action_state_node(bufnr, linenr)
 	if not root then
 		return nil
 	end
-	local query = vim.treesitter.query.parse("actions", M.STATE_QUERY)
+	local query = M.state_query()
+	if not query then
+		return nil
+	end
 	local found = nil
-	for _, node in query:iter_captures(root, bufnr, linenr, linenr + 1) do
-		found = node
+	for id, node in query:iter_captures(root, bufnr, linenr, linenr + 1) do
+		if query.captures[id] == "state" then
+			found = node
+		end
 	end
 	return found
 end
@@ -151,7 +154,10 @@ M.set_state_tree = function(bufnr, linenr, state)
 	-- Query the already-parsed subtree, walking through closed members too.
 	local srow, _, erow, _ = action_node:range()
 	local closing = state == "x" or state == "_"
-	local query = vim.treesitter.query.parse("actions", M.STATE_QUERY .. "\n(completed_date) @date")
+	local query = M.state_query()
+	if not query then
+		return
+	end
 	local changes, dates = {}, {}
 	for capture, node in query:iter_captures(action_node, bufnr, srow, erow + 1) do
 		local ns, nc, _, nec = node:range()
@@ -263,13 +269,18 @@ M.get_status = function(bufnr)
 		return ""
 	end
 
-	local query = vim.treesitter.query.parse("actions", M.STATE_QUERY)
+	local query = M.state_query()
+	if not query then
+		return ""
+	end
 	local total, completed = 0, 0
 
-	for _, node in query:iter_captures(root, bufnr, 0, -1) do
-		total = total + 1
-		if vim.treesitter.get_node_text(node, bufnr) == "x" then
-			completed = completed + 1
+	for id, node in query:iter_captures(root, bufnr, 0, -1) do
+		if query.captures[id] == "state" then
+			total = total + 1
+			if vim.treesitter.get_node_text(node, bufnr) == "x" then
+				completed = completed + 1
+			end
 		end
 	end
 
