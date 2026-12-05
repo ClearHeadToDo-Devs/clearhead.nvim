@@ -508,9 +508,15 @@ Stage 3: Archive  (`archive/` at the workspace root)
 Close and reopen (Core v0.4.0+) ~
 
 These CLI verbs change state, not storage:
-  `clearhead complete action <id>`    Complete only the target
-  `clearhead cancel action <id>`      Cancel only the target
-  `clearhead reopen action <id>`      Reopen only the target in the active file
+  `clearhead complete action <ref>`   Complete only the target
+  `clearhead cancel action <ref>`     Cancel only the target
+  `clearhead reopen action <ref>`     Reopen only the target in the active file
+
+A CLI <ref> is an alias, or a UUID reference: `'#<prefix>'` (4+ hex digits)
+or `'#<uuid>'`, quoted in a shell because `#` starts a comment, or
+`urn:uuid:<uuid>`, which needs no quotes. A bare UUID is read as an alias
+and fails with a hint. Inside Neovim, `:Clearhead` passes `#0195a1b2`
+unquoted.
 
 The single close verbs refuse an already-closed target. Add `--cascade` to
 close the target and every open descendant, walking through closed members.
@@ -532,7 +538,7 @@ buffer, runs:
 
 The sweep moves only fully closed root trees, preserving their links, states,
 dates, and sidecar entries. A closed child stays in place until its entire root
-tree is closed. `clearhead archive action <id>` selects one eligible root;
+tree is closed. `clearhead archive action <ref>` selects one eligible root;
 it refuses a non-root (naming the root), or any tree with an open member.
 
 Core commits the active and completed files as one durable workspace mutation.
@@ -547,7 +553,7 @@ no archive command; the Neovim client owns this opt-in orchestration.
 
 Moving from Stage 2 → Stage 1 (unarchive) ~
 
-Use `:Clearhead unarchive action <id>` to move a whole archived root tree back.
+Use `:Clearhead unarchive action <ref>` to move a whole archived root tree back.
 Plain unarchive preserves all states and dates. `--reopen` reopens just the
 root; add `--cascade` as well to reopen all closed descendants and clear their
 dates. Open members keep their state. A child cannot move on its own: Core
@@ -768,9 +774,10 @@ These commands are always available regardless of the current filetype.
                                                 *:Clearhead-unarchive*
 :Clearhead unarchive action {target} [--reopen] [--cascade] [CLI options]
     Move a whole archived root tree back to its active file via Core v0.4.0+.
-    {target} is an id, prefix, alias, or name. Pass all words after `action`
-    to the CLI unchanged, including `--charter`, `--file` (the active sibling),
-    `--workspace`, and `--dry-run`. Core validates the root and the flags.
+    {target} is a `#<prefix>`, `#<uuid>` or `urn:uuid:<uuid>` reference, an
+    alias, or a name. Pass all words after `action` to the CLI unchanged,
+    including `--charter`, `--file` (the active sibling), `--workspace`, and
+    `--dry-run`. Core validates the root and the flags.
     Plain unarchive changes no states; `--reopen` opens only the root;
     `--reopen --cascade` opens closed descendants too. See the save-time
     sweep-back in |clearhead-tut-archive|.
@@ -792,8 +799,8 @@ These commands are always available regardless of the current filetype.
 
                                                      *:Clearhead-show*
 :Clearhead show notes [{target}]
-    Open the notes of {target} (an id or alias of any charter, action or
-    Habit), else of the action under the cursor, in a read-only markdown
+    Open the notes of {target} (a `#<prefix>`, `#<uuid>` or `urn:uuid:<uuid>`
+    reference or an alias of any charter, action or Habit), else of the action under the cursor, in a read-only markdown
     split, oldest first so the newest is last. Reads `clearhead show notes
     --json` from the action's own workspace. With no notes it says so and
     opens nothing. `<Plug>(clearhead-notes)` shows the same notes in a peek
@@ -853,10 +860,10 @@ These commands are always available regardless of the current filetype.
 
 :Clearhead query chain [target]
     Walk one action's predecessor chain into the quickfix list, like
-    `clearhead query chain {target}`. [target] is an id, short id, alias or
-    name; it defaults to the action under the cursor — a clearhead quickfix
-    entry, or the `#id` of the action on the current line of an actions
-    buffer. Refresh keeps the target.
+    `clearhead query chain {target}`. [target] is a `#<prefix>`, `#<uuid>`
+    or `urn:uuid:<uuid>` reference, an alias or a name; it defaults to the
+    action under the cursor — a clearhead quickfix entry, or the `#id` of
+    the action on the current line of an actions buffer. Refresh keeps the target.
 
 :Clearhead query show {name}
     Open the SPARQL behind any view (built-in or saved, any family) in a

@@ -106,7 +106,7 @@ describe("unarchive", function()
 			return table.concat(vim.fn.readfile(path), "\n")
 		end
 		local function unarchive(flags)
-			local args = vim.list_extend({ id, "--file", active }, flags or {})
+			local args = vim.list_extend({ "urn:uuid:" .. id, "--file", active }, flags or {})
 			assert.is_true(clearhead.unarchive(args), table.concat(notices, "\n"))
 		end
 

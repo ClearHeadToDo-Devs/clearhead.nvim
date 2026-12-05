@@ -105,10 +105,10 @@ describe("clearhead.jot", function()
 		it("jots on its id from its workspace", function()
 			vim.cmd("edit " .. vim.fn.fnameescape(root .. "/.clearhead/charters/work.actions"))
 			clearhead.action_id_under_cursor = function()
-				return "019f733d-45c2-7dd2-91dc-8631f33c6b77"
+				return "urn:uuid:019f733d-45c2-7dd2-91dc-8631f33c6b77"
 			end
 			clearhead.jot_action("--a note")
-			assert.are.same({ "jot", "019f733d-45c2-7dd2-91dc-8631f33c6b77", "--", "--a note" }, lines(".args"))
+			assert.are.same({ "jot", "urn:uuid:019f733d-45c2-7dd2-91dc-8631f33c6b77", "--", "--a note" }, lines(".args"))
 			assert.are.same({ root }, lines(".cwd"))
 			settle()
 		end)
