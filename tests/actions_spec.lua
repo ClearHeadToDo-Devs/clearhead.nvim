@@ -31,13 +31,13 @@ describe("actions resolve the action on the cursor line", function()
 		return actions.id_under_cursor()
 	end
 
-	it("reads the id of the action on the line, not its parent's", function()
+	it("reads the id of the action on the line as a urn:uuid: reference, not its parent's", function()
 		if not parser_available() then
 			pending("actions tree-sitter parser is not installed")
 			return
 		end
-		assert.are.equal("01a0f0ba-0000-7000-8000-000000000001", id_on(1))
-		assert.are.equal("01a0f0ba-0000-7000-8000-000000000002", id_on(2))
+		assert.are.equal("urn:uuid:01a0f0ba-0000-7000-8000-000000000001", id_on(1))
+		assert.are.equal("urn:uuid:01a0f0ba-0000-7000-8000-000000000002", id_on(2))
 		assert.is_nil(id_on(4))
 	end)
 

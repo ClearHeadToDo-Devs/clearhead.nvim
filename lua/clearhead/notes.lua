@@ -87,10 +87,11 @@ M.cursor_cwd = function()
 	return (path ~= "" and require("clearhead").workspace_root(path)) or vim.fn.getcwd()
 end
 
---- Show the notes of `target` (an id or alias), else of the action under the
---- cursor. `opts.split` opens the split straight away; `opts.what` names the
---- entity in the empty message (default "action"). The CLI runs from the
---- action's own workspace, so a quickfix entry from another workspace works.
+--- Show the notes of `target` (a `#` or `urn:uuid:` reference, or an alias),
+--- else of the action under the cursor. `opts.split` opens the split straight
+--- away; `opts.what` names the entity in the empty message (default "action").
+--- The CLI runs from the action's own workspace, so a quickfix entry from
+--- another workspace works.
 M.show = function(target, opts)
 	opts = opts or {}
 	local ch = require("clearhead")

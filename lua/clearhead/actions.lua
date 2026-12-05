@@ -71,10 +71,12 @@ local function get_enclosing_action_node(bufnr, linenr)
 	return nil
 end
 
---- Canonical id of the action under the cursor, or nil: a clearhead quickfix
---- entry's user_data, or the `#uuid` of the enclosing action in an actions
---- buffer. Only the action's own metadata is read; children are `child`
---- fields, so a parent never answers with a child's id.
+--- Canonical id of the action under the cursor as a `urn:uuid:` reference
+--- the CLI accepts unquoted, or nil: a clearhead quickfix entry's user_data
+--- (already `urn:uuid:`), or the `#uuid` of the enclosing action in an actions
+--- buffer. A bare UUID is not a CLI reference (it is read as an alias). Only
+--- the action's own metadata is read; children are `child` fields, so a
+--- parent never answers with a child's id.
 M.id_under_cursor = function()
 	if vim.bo.buftype == "quickfix" then
 		local entry = vim.fn.getqflist()[vim.fn.line(".")]
@@ -85,7 +87,7 @@ M.id_under_cursor = function()
 	for _, meta in ipairs(action and action:field("metadata") or {}) do
 		local value = meta:type() == "id" and meta:field("value")[1]
 		if value and value:type() == "uuid_value" then
-			return vim.treesitter.get_node_text(value, 0)
+			return "urn:uuid:" .. vim.treesitter.get_node_text(value, 0)
 		end
 	end
 	return nil

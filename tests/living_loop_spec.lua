@@ -53,7 +53,7 @@ describe("living loop", function()
 		assert.are.equal(0, vim.fn.filereadable(charters .. "/home.completed.actions"))
 
 		local archive_output = vim.fn.system({
-			"clearhead", "archive", "action", "01951111-0000-7000-8000-000000000052",
+			"clearhead", "archive", "action", "urn:uuid:01951111-0000-7000-8000-000000000052",
 		})
 		assert.are.equal(0, vim.v.shell_error, archive_output)
 		local remaining = table.concat(vim.fn.readfile(charters .. "/home.actions"), "\n")
