@@ -31,6 +31,16 @@ describe("clearhead", function()
 		config.values = saved
 	end)
 
+	it("expands a path once, keeping every separator, however often it is expanded", function()
+		local config = require("clearhead.config")
+		local home = vim.uv.os_homedir()
+		local once = config.expand_path("~/.local/share/clearhead")
+		assert.are.equal(home .. "/.local/share/clearhead", once)
+		assert.are.equal(once, config.expand_path(once))
+		-- vim.fn.expand read a backslash as an escape: "$HOME\\.local" became "<home>.local".
+		assert.are.equal(home .. "\\.local/share/clearhead", config.expand_path("$HOME\\.local/share/clearhead"))
+	end)
+
 	it("should allow indentation defaults to be overridden", function()
 		local ctx = clearhead._testing["load-config-internal"]({
 			additional_workspaces = { "/tmp/extra" },

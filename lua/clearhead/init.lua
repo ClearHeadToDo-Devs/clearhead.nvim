@@ -116,6 +116,12 @@ local function open_file_in_win(winnr, path)
 	vim.api.nvim_win_set_buf(winnr, buf)
 end
 
+--- A buffer or cwd path with / separators, so it compares with workspace roots
+--- on Windows too. Environment variables are left alone: a file name is literal.
+local function slashed(path)
+	return (path and path ~= "") and vim.fs.normalize(path, { expand_env = false }) or path
+end
+
 local function is_directory(path)
 	local stat = path and vim.uv.fs_stat(path) or nil
 	return stat and stat.type == "directory"
@@ -264,7 +270,7 @@ local function workspace_root_for_charter_path(path)
 		return nil
 	end
 
-	local dir = vim.fn.fnamemodify(path, ":h")
+	local dir = vim.fn.fnamemodify(slashed(path), ":h")
 	while dir and dir ~= "" do
 		if vim.fn.fnamemodify(dir, ":t") == "charters" then
 			local workspace_root = normalize_workspace_root(vim.fn.fnamemodify(dir, ":h"))
@@ -341,6 +347,7 @@ local function action_file_role(path)
 end
 
 local function live_action_file(path)
+	path = slashed(path)
 	local role = action_file_role(path)
 	if role ~= "actions" then return false end
 	if not path:match("/") then return true end
@@ -353,9 +360,9 @@ local function live_action_file(path)
 	for _, root in ipairs(config.values.additional_workspaces or {}) do
 		add_workspace_root(roots, seen, root)
 	end
-	local absolute = vim.fn.fnamemodify(path, ":p")
+	local absolute = slashed(vim.fn.fnamemodify(path, ":p"))
 	for _, root in ipairs(roots) do
-		local prefix = vim.fn.fnamemodify(root.charters, ":p"):gsub("/$", "") .. "/"
+		local prefix = slashed(vim.fn.fnamemodify(root.charters, ":p")) .. "/"
 		if absolute:sub(1, #prefix) == prefix then return true end
 	end
 	return false

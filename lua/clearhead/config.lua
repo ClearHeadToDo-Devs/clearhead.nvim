@@ -19,8 +19,11 @@ local DEFAULTS = {
 
 M.values = vim.deepcopy(DEFAULTS)
 
+--- Expand ~ and $VAR and use / as the separator, so paths built here compare
+--- equal on every platform. Unlike vim.fn.expand, a backslash is never read as
+--- an escape, and expanding twice gives the same path.
 local expand_path = function(path)
-	return (path and path ~= "") and vim.fn.expand(path) or path
+	return (path and path ~= "") and vim.fs.normalize(path) or path
 end
 
 M.expand_path = expand_path
@@ -43,12 +46,12 @@ end
 
 local function get_default_config_dir()
 	local xdg = os.getenv("XDG_CONFIG_HOME")
-	return ((xdg and xdg ~= "") and xdg or (vim.fn.expand("~") .. "/.config")) .. "/clearhead"
+	return expand_path(((xdg and xdg ~= "") and xdg or "~/.config") .. "/clearhead")
 end
 
 local function get_default_data_dir()
 	local xdg = os.getenv("XDG_DATA_HOME")
-	return ((xdg and xdg ~= "") and xdg or (vim.fn.expand("~") .. "/.local/share")) .. "/clearhead"
+	return expand_path(((xdg and xdg ~= "") and xdg or "~/.local/share") .. "/clearhead")
 end
 
 local function read_json_file(path)
@@ -111,7 +114,7 @@ M.get_bin_path = function()
 	if vim.fn.executable("clearhead") == 1 then
 		return "clearhead"
 	end
-	local cargo_bin = vim.fn.expand("~") .. "/.cargo/bin/clearhead"
+	local cargo_bin = expand_path("~/.cargo/bin/clearhead")
 	return vim.fn.executable(cargo_bin) == 1 and cargo_bin or nil
 end
 
@@ -126,7 +129,7 @@ M.get_lsp_command = function()
 	if vim.fn.executable("clearhead-lsp") == 1 then
 		return { "clearhead-lsp" }, false
 	end
-	local cargo_bin = vim.fn.expand("~") .. "/.cargo/bin/clearhead-lsp"
+	local cargo_bin = expand_path("~/.cargo/bin/clearhead-lsp")
 	if vim.fn.executable(cargo_bin) == 1 then
 		return { cargo_bin }, false
 	end

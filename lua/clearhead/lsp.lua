@@ -15,7 +15,7 @@ local function build_workspace_folders()
 		})
 	end
 	for _, path in ipairs(config.values.additional_workspaces or {}) do
-		local expanded = vim.fn.expand(path)
+		local expanded = config.expand_path(path)
 		table.insert(folders, {
 			uri = vim.uri_from_fname(expanded),
 			name = vim.fn.fnamemodify(expanded, ":t"),
