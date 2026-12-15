@@ -41,6 +41,30 @@ describe("clearhead", function()
 		assert.are.equal(home .. "\\.local/share/clearhead", config.expand_path("$HOME\\.local/share/clearhead"))
 	end)
 
+	it("finds the user workspace where the CLI does: a set XDG variable on any system, else the system default", function()
+		local config = require("clearhead.config")
+		local home = vim.uv.os_homedir()
+		local saved = { system = config.system, xdg = vim.env.XDG_DATA_HOME, appdata = vim.env.APPDATA }
+		local function on(system, xdg)
+			config.system = function()
+				return system
+			end
+			vim.env.XDG_DATA_HOME = xdg
+			return config.user_dir("XDG_DATA_HOME")
+		end
+		vim.env.APPDATA = "/appdata"
+		local ok, err = pcall(function()
+			assert.are.equal("/xdg/clearhead", on("windows", "/xdg"))
+			assert.are.equal("/xdg/clearhead", on("macos", "/xdg"))
+			assert.are.equal("/appdata/clearhead", on("windows", nil))
+			assert.are.equal("/appdata/clearhead", on("windows", "relative/xdg"))
+			assert.are.equal(home .. "/Library/Application Support/clearhead", on("macos", nil))
+			assert.are.equal(home .. "/.local/share/clearhead", on("unix", ""))
+		end)
+		config.system, vim.env.XDG_DATA_HOME, vim.env.APPDATA = saved.system, saved.xdg, saved.appdata
+		assert(ok, err)
+	end)
+
 	it("should allow indentation defaults to be overridden", function()
 		local ctx = clearhead._testing["load-config-internal"]({
 			additional_workspaces = { "/tmp/extra" },

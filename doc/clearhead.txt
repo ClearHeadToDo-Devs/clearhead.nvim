@@ -105,12 +105,18 @@ All keys are optional; defaults shown below. >lua
                                                         *clearhead-config-xdg*
 XDG defaults ~
 
-  data_dir    →  $XDG_DATA_HOME/clearhead   (~/.local/share/clearhead)
-  config_dir  →  $XDG_CONFIG_HOME/clearhead (~/.config/clearhead)
+  data_dir    →  $XDG_DATA_HOME/clearhead
+  config_dir  →  $XDG_CONFIG_HOME/clearhead
+
+A set (absolute) XDG variable wins on every system, as in the CLI. Unset,
+each system's own default applies:
+  Linux    ~/.local/share/clearhead, ~/.config/clearhead
+  macOS    ~/Library/Application Support/clearhead (both)
+  Windows  %APPDATA%\clearhead (both)
 
 Configuration is loaded in this order (later values win):
   1. Plugin defaults
-  2. `~/.config/clearhead/config.json`
+  2. `config.json` in config_dir
   3. Environment variables
   4. Keys passed to `setup()`
 

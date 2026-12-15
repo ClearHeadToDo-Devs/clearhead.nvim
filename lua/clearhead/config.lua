@@ -44,14 +44,31 @@ M.capture_path = function()
 	return expand_path(v.data_dir) .. "/charters/" .. file
 end
 
+local OS_DEFAULTS = {
+	XDG_CONFIG_HOME = { unix = "~/.config", macos = "~/Library/Application Support", windows = "$APPDATA" },
+	XDG_DATA_HOME = { unix = "~/.local/share", macos = "~/Library/Application Support", windows = "$APPDATA" },
+}
+
+--- "windows", "macos" or "unix"; a function so specs can stand in for another system.
+M.system = function()
+	return (vim.fn.has("win32") == 1 and "windows") or (vim.fn.has("mac") == 1 and "macos") or "unix"
+end
+
+--- ClearHead's directory under an XDG base, resolved as the CLI does
+--- (configuration.md XDG Base Directory Compliance): the variable when it holds
+--- an absolute path, on every system, else the system's own default.
+M.user_dir = function(var)
+	local xdg = os.getenv(var)
+	local base = (xdg and xdg ~= "" and vim.fn.isabsolutepath(xdg) == 1) and xdg or OS_DEFAULTS[var][M.system()]
+	return expand_path(base .. "/clearhead")
+end
+
 local function get_default_config_dir()
-	local xdg = os.getenv("XDG_CONFIG_HOME")
-	return expand_path(((xdg and xdg ~= "") and xdg or "~/.config") .. "/clearhead")
+	return M.user_dir("XDG_CONFIG_HOME")
 end
 
 local function get_default_data_dir()
-	local xdg = os.getenv("XDG_DATA_HOME")
-	return expand_path(((xdg and xdg ~= "") and xdg or "~/.local/share") .. "/clearhead")
+	return M.user_dir("XDG_DATA_HOME")
 end
 
 local function read_json_file(path)
