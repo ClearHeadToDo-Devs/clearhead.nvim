@@ -33,13 +33,23 @@ end
 -- Rows: { <Plug> suffix, default key (false = none), description, function }
 
 M.actions = {
-	{ "cycle-state", "<localleader><space>", "Cycle action state", in_actions(function()
-		ch().cycle_state(0, line())
-	end) },
+	{
+		"cycle-state",
+		"<localleader><space>",
+		"Cycle action state",
+		in_actions(function()
+			ch().cycle_state(0, line())
+		end),
+	},
 	{ "complete", "<localleader>x", "Set state to Completed", set("x") },
-	{ "complete-tree", "<localleader>X", "Complete target and open descendants", in_actions(function()
-		ch().set_state_tree(0, line(), "x")
-	end) },
+	{
+		"complete-tree",
+		"<localleader>X",
+		"Complete target and open descendants",
+		in_actions(function()
+			ch().set_state_tree(0, line(), "x")
+		end),
+	},
 	{ "in-progress", "<localleader>-", "Set state to In Progress", set("-") },
 	{ "blocked", "<localleader>=", "Set state to Blocked", set("=") },
 	{ "cancel", "<localleader>_", "Set state to Cancelled", set("_") },
@@ -50,9 +60,14 @@ M.actions = {
 	{ "archive", "<localleader>a", "Archive completed actions", in_actions(function()
 		ch().archive()
 	end) },
-	{ "new-action", "<localleader>o", "New action below", in_actions(function()
-		ch().smart_new_action(0, line())
-	end) },
+	{
+		"new-action",
+		"<localleader>o",
+		"New action below",
+		in_actions(function()
+			ch().smart_new_action(0, line())
+		end),
+	},
 	{ "indent", ">>", "Increase action depth", in_actions(function()
 		ch().indent_action(0, line())
 	end) },
@@ -60,59 +75,134 @@ M.actions = {
 		ch().dedent_action(0, line())
 	end) },
 	-- Not in_actions: a quickfix entry has an action under the cursor too.
-	{ "notes", "<localleader>n", "Peek at the notes of the action under the cursor", function()
-		ch().show_notes()
-	end },
-	{ "jot", "<localleader>j", "Jot a note on the action under the cursor", function()
-		ch().jot_action()
-	end },
+	{
+		"notes",
+		"<localleader>n",
+		"Peek at the notes of the action under the cursor",
+		function()
+			ch().show_notes()
+		end,
+	},
+	{
+		"jot",
+		"<localleader>j",
+		"Jot a note on the action under the cursor",
+		function()
+			ch().jot_action()
+		end,
+	},
 }
 
 M.charter = {
-	{ "archive-charter", "<localleader>A", "Archive current charter", function()
-		ch().archive_charter()
-	end },
-	{ "close-charter", "<localleader>C", "Close current charter", function()
-		ch().close_charter()
-	end },
-	{ "charter-notes", "<localleader>N", "Peek at the current charter's notes", function()
-		ch().show_charter_notes()
-	end },
-	{ "charter-jot", "<localleader>J", "Jot a note on the current charter", function()
-		ch().jot()
-	end },
-	{ "open-inbox", "<localleader>i", "Open default capture file", function()
-		ch().open_inbox(0)
-	end },
-	{ "quick-add", "<localleader>q", "Quick-add actions to the capture file", function()
-		ch().open_quick_add()
-	end },
-	{ "open-workspace", "<localleader>p", "Browse workspace", function()
-		ch().open_workspace(0)
-	end },
-	{ "open-project", "<localleader>P", "Open project root", function()
-		ch().open_project_root(0)
-	end },
-	{ "pick-actions", "<localleader>s", "Pick active action file", function()
-		ch().pick_action_file()
-	end },
-	{ "pick-charters", "<localleader>S", "Pick charter document", function()
-		ch().pick_charter_doc()
-	end },
+	{
+		"archive-charter",
+		"<localleader>A",
+		"Archive current charter",
+		function()
+			ch().archive_charter()
+		end,
+	},
+	{
+		"close-charter",
+		"<localleader>C",
+		"Close current charter",
+		function()
+			ch().close_charter()
+		end,
+	},
+	{
+		"charter-notes",
+		"<localleader>N",
+		"Peek at the current charter's notes",
+		function()
+			ch().show_charter_notes()
+		end,
+	},
+	{
+		"charter-jot",
+		"<localleader>J",
+		"Jot a note on the current charter",
+		function()
+			ch().jot()
+		end,
+	},
+	{
+		"open-inbox",
+		"<localleader>i",
+		"Open default capture file",
+		function()
+			ch().open_inbox(0)
+		end,
+	},
+	{
+		"quick-add",
+		"<localleader>q",
+		"Quick-add actions to the capture file",
+		function()
+			ch().open_quick_add()
+		end,
+	},
+	{
+		"open-workspace",
+		"<localleader>p",
+		"Browse workspace",
+		function()
+			ch().open_workspace(0)
+		end,
+	},
+	{
+		"open-project",
+		"<localleader>P",
+		"Open project root",
+		function()
+			ch().open_project_root(0)
+		end,
+	},
+	{
+		"pick-actions",
+		"<localleader>s",
+		"Pick active action file",
+		function()
+			ch().pick_action_file()
+		end,
+	},
+	{
+		"pick-charters",
+		"<localleader>S",
+		"Pick charter document",
+		function()
+			ch().pick_charter_doc()
+		end,
+	},
 }
 
 -- Quickfix is not our filetype, so these get no default keys. The functions
 -- check the list is a clearhead view and warn otherwise.
 M.quickfix = {
-	{ "entry-complete", false, "Complete action under cursor", function()
-		ch().act_on_entry("complete")
-	end },
-	{ "entry-cancel", false, "Cancel action under cursor", function()
-		ch().act_on_entry("cancel")
-	end },
-	{ "refresh-view", false, "Refresh clearhead view", function()
-		ch().refresh_view()
-	end },
+	{
+		"entry-complete",
+		false,
+		"Complete action under cursor",
+		function()
+			ch().act_on_entry("complete")
+		end,
+	},
+	{
+		"entry-cancel",
+		false,
+		"Cancel action under cursor",
+		function()
+			ch().act_on_entry("cancel")
+		end,
+	},
+	{
+		"refresh-view",
+		false,
+		"Refresh clearhead view",
+		function()
+			ch().refresh_view()
+		end,
+	},
 }
 
 M.plug = function(name)
