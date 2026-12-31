@@ -38,13 +38,19 @@ local function get_action_state_node(bufnr, linenr)
 	return found
 end
 
---- Appends a completion timestamp to the given 0-indexed line if one is not already present.
-local function maybe_add_completion_date(bufnr, linenr)
+--- Stamps the completion date on the given 0-indexed line; format and placement live here.
+--- `existing` nil: appends unless the line text already looks dated.
+--- `existing` false: the caller parsed the line and knows it has no date; always appends.
+--- `existing` { scol, ecol }: overwrites that parsed date with a fresh one.
+local function maybe_add_completion_date(bufnr, linenr, existing)
+	local stamp = "%" .. vim.fn.strftime("%Y-%m-%dT%H:%M")
+	if existing then
+		vim.api.nvim_buf_set_text(bufnr, linenr, existing.scol, linenr, existing.ecol, { stamp })
+		return
+	end
 	local line = vim.api.nvim_buf_get_lines(bufnr, linenr, linenr + 1, false)[1] or ""
-	if not line:find("%%[0-9]") then
-		vim.api.nvim_buf_set_lines(bufnr, linenr, linenr + 1, false, {
-			line .. " %" .. vim.fn.strftime("%Y-%m-%dT%H:%M"),
-		})
+	if existing == false or not line:find("%%[0-9]") then
+		vim.api.nvim_buf_set_lines(bufnr, linenr, linenr + 1, false, { line .. " " .. stamp })
 	end
 end
 
@@ -174,17 +180,7 @@ M.set_state_tree = function(bufnr, linenr, state)
 		if closing then
 			-- A forced target changing closed state gets a fresh date, just as
 			-- an open member does. Unchanged closed actions never enter changes.
-			local date = dates[c.row]
-			if date then
-				vim.api.nvim_buf_set_text(bufnr, c.row, date.scol, c.row, date.ecol, {
-					"%" .. vim.fn.strftime("%Y-%m-%dT%H:%M"),
-				})
-			else
-				local line = vim.api.nvim_buf_get_lines(bufnr, c.row, c.row + 1, false)[1]
-				vim.api.nvim_buf_set_text(bufnr, c.row, #line, c.row, #line, {
-					" %" .. vim.fn.strftime("%Y-%m-%dT%H:%M"),
-				})
-			end
+			maybe_add_completion_date(bufnr, c.row, dates[c.row] or false)
 		end
 	end
 end
