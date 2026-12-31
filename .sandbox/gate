@@ -1,0 +1,11 @@
+#!/bin/sh
+# This repo's landing gate, the same suite as CI and the pre-push hook. agent-land runs it on a candidate merge in
+# the sandbox image and advances no branch unless it exits 0.
+# Headless Neovim can hang on an inherited open stdin.
+out=$(busted tests </dev/null 2>&1)
+status=$?
+printf '%s\n' "$out"
+# The image has what every spec needs, so a pending one means a tool is missing: it checked nothing.
+case "$out" in *' / 0 pending'*) exit "$status" ;; esac
+echo "gate > not every spec ran: .sandbox/layer is missing something they need" >&2
+exit 1
