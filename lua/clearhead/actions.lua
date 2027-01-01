@@ -77,6 +77,17 @@ local function get_enclosing_action_node(bufnr, linenr)
 	return nil
 end
 
+--- The id on an action's own line as a URN, or nil.
+local function id_of(bufnr, action)
+	for _, meta in ipairs(action and action:field("metadata") or {}) do
+		local value = meta:type() == "id" and meta:field("value")[1]
+		if value and value:type() == "uuid_value" then
+			return "urn:uuid:" .. vim.treesitter.get_node_text(value, bufnr)
+		end
+	end
+	return nil
+end
+
 --- Canonical id of the action under the cursor as a `urn:uuid:` reference
 --- the CLI accepts unquoted, or nil: a clearhead quickfix entry's user_data
 --- (already `urn:uuid:`), or the `#uuid` of the enclosing action in an actions
@@ -89,14 +100,42 @@ M.id_under_cursor = function()
 		local id = entry and entry.user_data
 		return type(id) == "string" and id ~= "" and id or nil
 	end
-	local action = get_enclosing_action_node(0, vim.fn.line(".") - 1)
-	for _, meta in ipairs(action and action:field("metadata") or {}) do
-		local value = meta:type() == "id" and meta:field("value")[1]
-		if value and value:type() == "uuid_value" then
-			return "urn:uuid:" .. vim.treesitter.get_node_text(value, 0)
+	return id_of(0, get_enclosing_action_node(0, vim.fn.line(".") - 1))
+end
+
+--- The actions on lines first..last (0-indexed), without those whose ancestor
+--- is there too: { id, name, root }, where `root` is the top action of its tree
+--- (itself when it is one). `id` is nil when the line has none.
+M.picked = function(bufnr, first, last)
+	local nodes, order = {}, {}
+	for linenr = first, last do
+		local node = get_enclosing_action_node(bufnr, linenr)
+		if node and not nodes[node:id()] then
+			nodes[node:id()] = true
+			order[#order + 1] = node
 		end
 	end
-	return nil
+	local picked = {}
+	for _, node in ipairs(order) do
+		local function describe(action)
+			local name = action:field("name")[1]
+			return {
+				id = id_of(bufnr, action),
+				name = name and vim.trim(vim.treesitter.get_node_text(name, bufnr)) or "",
+			}
+		end
+		local top, covered = node, false
+		while top:type() ~= "root_action" and top:parent() do
+			top = top:parent()
+			covered = covered or nodes[top:id()] ~= nil
+		end
+		if not covered then
+			local action = describe(node)
+			action.root = top:id() == node:id() and action or describe(top)
+			picked[#picked + 1] = action
+		end
+	end
+	return picked
 end
 
 --- Cycle the action state on the given 0-indexed line.

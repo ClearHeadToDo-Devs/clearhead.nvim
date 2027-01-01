@@ -126,6 +126,18 @@ M.tree = {
 				ch().open_quick_add()
 			end,
 		},
+		charter = {
+			run = function(args)
+				ch().new_charter(table.concat(args, " "))
+			end,
+		},
+	},
+	move = {
+		action = {
+			run = function()
+				ch().move_actions()
+			end,
+		},
 	},
 	open = {
 		root = {

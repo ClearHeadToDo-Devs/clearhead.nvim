@@ -41,6 +41,8 @@ local lazy_exports = {
 	open_quick_add = { "quick_add", "open" },
 	open_cli_output = { "text_view", "open" },
 	show_notes = { "notes", "show" },
+	new_charter = { "charters", "new" },
+	move_actions = { "charters", "move" },
 }
 
 -- Both the wrappers and the distinct module set below are projections of the
@@ -413,6 +415,38 @@ local function find_charter_files(charters_root, predicate)
 	return files
 end
 
+--- Where a file or directory sits among the charters: { cwd, root, stem }, the
+--- root charter or the one named `stem`. A directory belongs to the charter
+--- whose children it holds; the project and its .clearhead/ are the root's. Nil
+--- for anything else.
+M._charter_place = function(path)
+	path = slashed(path)
+	if not path then
+		return nil
+	end
+	path = path:gsub("(.)/+$", "%1")
+	local directory = is_directory(path)
+	local workspace_root = directory and normalize_workspace_root(path)
+		or workspace_root_for_charter_path(directory and path .. "/." or path)
+	if not workspace_root then
+		return nil
+	end
+	local charters = workspace_root .. "/charters"
+	local tail = vim.fn.fnamemodify(path, ":t")
+	local _, action_stem = action_file_role(path)
+	local root
+	if directory then
+		root = not vim.startswith(path, charters .. "/")
+	else
+		root = vim.fn.fnamemodify(path, ":h") == charters and (action_stem == "next" or tail == "README.md")
+	end
+	return {
+		cwd = workspace_cwd_for_path(charters .. "/next.actions"),
+		root = root,
+		stem = directory and tail or charter_stem(path),
+	}
+end
+
 -- ---------------------------------------------------------------------------
 -- Setup / bootstrap
 -- ---------------------------------------------------------------------------
@@ -524,6 +558,15 @@ M._setup_markdown_buffer = function(bufnr)
 		local mappings = require("clearhead.mappings")
 		mappings.apply_defaults(bufnr, mappings.charter)
 		vim.b[bufnr].clearhead_markdown_initialized = true
+	end
+end
+
+--- A directory listing (:help dir) of a workspace gets the one key that fits it.
+M._setup_directory_buffer = function(bufnr)
+	ensure_config_loaded()
+	if config.values.nvim_default_mappings and M._charter_place(vim.api.nvim_buf_get_name(bufnr)) then
+		local mappings = require("clearhead.mappings")
+		mappings.apply_defaults(bufnr, mappings.directory)
 	end
 end
 

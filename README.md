@@ -101,6 +101,8 @@ When you open a charter markdown file (`charters/*.md` or `charters/**/README.md
 
 - `<localleader>A` archive current charter
 - `<localleader>C` close current charter
+- `<localleader>m` move the action, or the selected ones, to another charter or a new one
+- `<localleader>c` new charter under this one, also from a directory listing
 - `<localleader>s` / `<localleader>S` open the charter pickers
 - `<localleader>q` quick-add an indented action outline to the default capture file
 - `<localleader>p` / `<localleader>P` workspace navigation

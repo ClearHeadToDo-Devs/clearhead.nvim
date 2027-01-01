@@ -660,6 +660,9 @@ File operations ~
                                              `.completed.actions` buffer; requires
                                              `state: Closed` for that path)
   `<localleader>o`        `new-action`         New `[ ]` below at the same depth
+  `<localleader>m`        `move`               Move the action, or the selected ones, to a
+                                             charter you pick, or a new one
+                                             (|clearhead-move|)
   `>>`                    `indent`             Increase depth (add `>`)
   `<<`                    `dedent`             Decrease depth (remove `>`)
 
@@ -668,6 +671,10 @@ Charter and navigation ~
   `<localleader>A`        `archive-charter`    Move the current charter under
                                              `archive/` (requires `state: Closed`)
   `<localleader>C`        `close-charter`      Close the current charter
+  `<localleader>c`        `new-charter`        New charter under this one; also in a
+                                             directory listing of the workspace
+                                             (|dir|), where it goes under that
+                                             directory's charter
   `<localleader>i`        `open-inbox`         Open the default capture file
   `<localleader>q`        `quick-add`          Quick-add an outline to the capture file
   `<localleader>p`        `open-workspace`     Open the workspace data directory
@@ -740,6 +747,20 @@ These commands are always available regardless of the current filetype.
     `nvim_indent_width`; generated action indentation also honors
     `nvim_indent_style`. Equivalent to `<localleader>q` in action and charter
     buffers.
+
+:Clearhead add charter [title]
+    Make a charter under the one you are in and open its document. Without a
+    title, ask for it. Equivalent to `<localleader>c`.
+
+                                           *:Clearhead-move* *clearhead-move*
+:Clearhead move action
+    Move the action under the cursor to another charter of this workspace:
+    pick one, or "+ New charter…" and name it. `<localleader>m` does the same,
+    and in Visual mode takes every action selected. Children come along. Pick
+    a child without its parent, and you choose between moving it alone, as a
+    root, and moving the whole tree. Closed charters are not offered, and
+    nothing moves while an actions file has unsaved changes. Needs a CLI with
+    `clearhead move action`.
 
                                                     *:Clearhead-open*
 :Clearhead open root

@@ -30,7 +30,17 @@ local function set(state)
 	end)
 end
 
--- Rows: { <Plug> suffix, default key (false = none), description, function }
+-- Rows: { <Plug> suffix, default key (false = none), description, function,
+--         modes = normal mode only when absent }
+
+local new_charter = {
+	"new-charter",
+	"<localleader>c",
+	"New charter under this one",
+	function()
+		ch().new_charter()
+	end,
+}
 
 M.actions = {
 	{
@@ -74,6 +84,22 @@ M.actions = {
 	{ "dedent", "<<", "Decrease action depth", in_actions(function()
 		ch().dedent_action(0, line())
 	end) },
+	{
+		"move",
+		"<localleader>m",
+		"Move actions to another charter, or a new one",
+		in_actions(function()
+			local from, to = vim.fn.line("v"), vim.fn.line(".")
+			if vim.fn.mode():match("^[vV\22]") then
+				vim.cmd.normal({ "\27", bang = true })
+			elseif vim.fn.foldclosed(to) ~= -1 then
+				from = vim.fn.foldclosed(to)
+				to = from
+			end
+			ch().move_actions(math.min(from, to), math.max(from, to))
+		end),
+		modes = { "n", "x" },
+	},
 	-- Not in_actions: a quickfix entry has an action under the cursor too.
 	{
 		"notes",
@@ -94,6 +120,7 @@ M.actions = {
 }
 
 M.charter = {
+	new_charter,
 	{
 		"archive-charter",
 		"<localleader>A",
@@ -176,6 +203,9 @@ M.charter = {
 	},
 }
 
+-- A directory listing of the workspace (:help dir)
+M.directory = { new_charter }
+
 -- Quickfix is not our filetype, so these get no default keys. The functions
 -- check the list is a clearhead view and warn otherwise.
 M.quickfix = {
@@ -212,7 +242,7 @@ end
 M.define = function()
 	for _, rows in ipairs({ M.actions, M.charter, M.quickfix }) do
 		for _, row in ipairs(rows) do
-			vim.keymap.set("n", M.plug(row[1]), row[4], { desc = row[3] })
+			vim.keymap.set(row.modes or "n", M.plug(row[1]), row[4], { desc = row[3] })
 		end
 	end
 end
@@ -222,8 +252,10 @@ M.apply_defaults = function(bufnr, rows)
 	vim.api.nvim_buf_call(bufnr, function()
 		for _, row in ipairs(rows) do
 			local plug = M.plug(row[1])
-			if row[2] and vim.fn.hasmapto(plug, "n") == 0 then
-				vim.keymap.set("n", row[2], plug, { buffer = bufnr, remap = true, desc = row[3] })
+			for _, mode in ipairs(row.modes or { "n" }) do
+				if row[2] and vim.fn.hasmapto(plug, mode) == 0 then
+					vim.keymap.set(mode, row[2], plug, { buffer = bufnr, remap = true, desc = row[3] })
+				end
 			end
 		end
 	end)
