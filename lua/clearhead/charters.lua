@@ -10,6 +10,18 @@ local function warn(message)
 	vim.notify("clearhead: " .. message, vim.log.levels.WARN)
 end
 
+--- Notification windows cut long lines off, and a refusal's reason comes last.
+local function wrapped(text)
+	local lines, line = {}, ""
+	for word in text:gmatch("%S+") do
+		if line ~= "" and #line + #word >= 46 then
+			lines[#lines + 1], line = line, ""
+		end
+		line = line == "" and word or line .. " " .. word
+	end
+	return table.concat(lines, "\n") .. (#lines > 0 and "\n" or "") .. line
+end
+
 --- Run the CLI from the workspace at `cwd`. Returns its output, or nil after
 --- showing why it failed.
 local function cli(cwd, args)
@@ -21,7 +33,11 @@ local function cli(cwd, args)
 	local done = vim.system(vim.list_extend({ bin }, args), { cwd = cwd, text = true }):wait()
 	if done.code ~= 0 then
 		vim.notify(
-			("clearhead %s %s failed.\n%s"):format(args[1], args[2] or "", vim.trim(done.stderr or "")),
+			("clearhead %s %s failed.\n%s"):format(
+				args[1],
+				args[2] or "",
+				wrapped(((done.stderr or ""):gsub("^Error: ", ""):gsub("^Actions error: ", "")))
+			),
 			vim.log.levels.ERROR
 		)
 		return nil
@@ -103,6 +119,47 @@ local function create(place, title, done)
 	end
 end
 
+--- The charters of other workspaces a move can reach: those attached to this
+--- one by `additional_workspaces`, and, when this one is attached to a project
+--- around it, that project and its others. Each has `cwd`, a workspace that sees
+--- both ends, and `workspace`, where it lives.
+local function elsewhere(place)
+	local own, found = {}, {}
+	for _, charter in ipairs(place.charters) do
+		own[charter.id] = true
+	end
+	for _, cwd in ipairs(require("clearhead")._workspaces_around(place.cwd)) do
+		local doc = cli_json(cwd, { "read", "charters", "--format", "json" }) or {}
+		local sees_this, others = false, {}
+		for _, charter in ipairs(doc.charters or {}) do
+			if own[charter.id] then
+				sees_this = true
+			elseif not found[charter.id] then
+				others[#others + 1] = charter
+			end
+		end
+		if sees_this and #others > 0 then
+			local ids = vim.tbl_map(function(charter)
+				return charter.id
+			end, others)
+			local files = {}
+			for _, entry in ipairs(cli_json(cwd, vim.list_extend({ "locate" }, ids)) or {}) do
+				files[entry.id] = entry.file
+			end
+			for _, charter in ipairs(others) do
+				local home = files[charter.id] and require("clearhead")._charter_place(files[charter.id])
+				if home then
+					found[charter.id] = true
+					charter.cwd, charter.home = cwd, home.cwd
+					charter.workspace = vim.fn.fnamemodify(home.cwd, ":t")
+					table.insert(found, charter)
+				end
+			end
+		end
+	end
+	return found
+end
+
 --- Make a charter under the one you are in, and open its document.
 M.new = function(title)
 	local place = look()
@@ -144,9 +201,15 @@ local function move(place, picked, as_root, charter)
 	for _, action in ipairs(picked) do
 		table.insert(args, ref(action.id))
 	end
-	if cli(place.cwd, args) then
+	local file = charter.home and unsaved(charter.home)
+	if file then
+		warn("save " .. file .. " in " .. charter.workspace .. " before moving actions there.")
+		return
+	end
+	if cli(charter.cwd or place.cwd, args) then
 		local hint = charter.state == "new" and "\nIt is New: activate it to work on them" or ""
-		vim.notify(("Moved %s to %s%s"):format(plural(#picked), charter.title, hint))
+		local where = charter.workspace and " in " .. charter.workspace or ""
+		vim.notify(("Moved %s to %s%s%s"):format(plural(#picked), charter.title, where, hint))
 	end
 	vim.cmd("silent! checktime")
 end
@@ -154,8 +217,11 @@ end
 local function pick_charter(place, picked, as_root)
 	local choices = vim.tbl_filter(function(charter)
 		return charter ~= place.here and not CLOSED[charter.state]
-	end, place.charters)
+	end, vim.list_extend(vim.list_slice(place.charters), elsewhere(place)))
 	table.sort(choices, function(a, b)
+		if a.workspace ~= b.workspace then
+			return (a.workspace or "") < (b.workspace or "")
+		end
 		return a.title:lower() < b.title:lower()
 	end)
 	table.insert(choices, 1, { create = true })
@@ -165,7 +231,8 @@ local function pick_charter(place, picked, as_root)
 			if charter.create then
 				return "+ New charter…"
 			end
-			return charter.title .. (charter.state == "new" and "  (new)" or "")
+			local where = charter.workspace and "[" .. charter.workspace .. "] " or ""
+			return where .. charter.title .. (charter.state == "new" and "  (new)" or "")
 		end,
 	}, function(choice)
 		if choice and choice.create then
@@ -179,7 +246,7 @@ local function pick_charter(place, picked, as_root)
 end
 
 --- Move the actions on lines first..last (1-indexed; default the cursor's) to
---- a charter you pick or name. Children follow their parent. A child picked
+--- a charter you pick, here or in an attached workspace, or name. Children follow their parent. A child picked
 --- without its parent can become a root there, or bring its whole tree.
 M.move = function(first, last)
 	first = first or vim.fn.line(".")

@@ -447,6 +447,18 @@ M._charter_place = function(path)
 	}
 end
 
+--- The directory the CLI runs from for the workspace at `cwd`, then for each
+--- project around it, nearest first.
+M._workspaces_around = function(cwd)
+	local around = { cwd }
+	for dir in vim.fs.parents(cwd) do
+		if is_directory(dir .. "/.clearhead/charters") then
+			around[#around + 1] = dir
+		end
+	end
+	return around
+end
+
 -- ---------------------------------------------------------------------------
 -- Setup / bootstrap
 -- ---------------------------------------------------------------------------

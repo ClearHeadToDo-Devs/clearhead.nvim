@@ -92,6 +92,55 @@ describe("charters", function()
 		assert.matches("^Moved 1 action to Later", notified[1])
 	end)
 
+	it("offers the charters of attached workspaces, from either side, and saves nothing over", function()
+		-- An inner project attached to this one: here the CLI sees both, there only its own.
+		local inner = root .. "/inner"
+		vim.fn.mkdir(inner .. "/.clearhead/charters", "p")
+		vim.fn.writefile({ "[ ] Deep #" .. ID .. "5" }, inner .. "/.clearhead/charters/next.actions")
+		vim.fn.writefile(
+			vim.split(
+				([[#!/bin/sh
+inner='{"alias":"inner","id":"id-inner","title":"Inner","state":"active"}'
+outer='{"alias":"work","id":"id-work","title":"Work","state":"active"},{"alias":"proj","id":"id-root","title":"Project","state":"active"}'
+here=$(basename "$PWD")
+case "$1 $2" in
+"debug ") echo "{\"workspace\":{\"workspace_name\":\"$here\"}}" ;;
+"read charters")
+  if [ "$here" = inner ]; then echo "{\"charters\":[$inner]}"
+  elif [ "$5" = --workspace ]; then echo "{\"charters\":[$outer]}"
+  else echo "{\"charters\":[$outer,$inner]}"; fi ;;
+"locate id-inner") echo '[{"id":"id-inner","file":"ROOT/inner/.clearhead/charters/next.actions"}]' ;;
+"locate id-work") echo '[{"id":"id-work","file":"ROOT/.clearhead/charters/work.md"},{"id":"id-root","file":"ROOT/.clearhead/charters/next.actions"}]' ;;
+*) echo "$here: $*" >>"$0.log" ;;
+esac]]):gsub("ROOT", root),
+				"\n",
+				{ plain = true }
+			),
+			script
+		)
+		if not open("work.actions") then
+			return pending("actions tree-sitter parser is not installed")
+		end
+		answers = { "[inner] Inner" }
+		clearhead.move_actions(1)
+		assert.are.same({ "+ New charter…", "Project", "[inner] Inner" }, offered[1])
+		vim.cmd.edit(inner .. "/.clearhead/charters/next.actions")
+		answers = { "Work" }
+		clearhead.move_actions(1)
+		local name = vim.fn.fnamemodify(root, ":t")
+		assert.are.same({
+			name .. ": move action --to #id-inner -- #" .. ID .. "1",
+			name .. ": move action --to #id-work -- #" .. ID .. "5",
+		}, log())
+		local unsaved = vim.fn.bufadd(root .. "/.clearhead/charters/next.actions")
+		vim.fn.bufload(unsaved)
+		vim.api.nvim_buf_set_lines(unsaved, 0, -1, false, { "[ ] New" })
+		answers = { "Work" }
+		clearhead.move_actions(1)
+		assert.matches("^clearhead: save next.actions in ", notified[#notified])
+		assert.are.equal(2, #log())
+	end)
+
 	it("makes the charter first when you ask for a new one", function()
 		if not open("work.actions") then
 			return pending("actions tree-sitter parser is not installed")
