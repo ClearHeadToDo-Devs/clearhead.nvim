@@ -52,3 +52,8 @@
   state: (state value: [(state_completed) (state_cancelled)])
   metadata: (_) @clearhead.closed)
   (#set! priority 101))
+
+; Every action has these, so they tell you nothing: show neither. Insert mode
+; on the line still shows them.
+(created_date "^" @conceal (#set! conceal ""))
+(id icon: (id_hash) @conceal (#set! conceal ""))

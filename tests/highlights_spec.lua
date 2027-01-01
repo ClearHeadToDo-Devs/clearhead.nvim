@@ -83,6 +83,16 @@ describe("an action's colors", function()
 		end
 	end)
 
+	it("hides the id and the created date, which every action has", function()
+		lines[3] = "[ ] Plain ^2026-01-02T09:00 #01a2ce6f-df73-706b-b1ce-7da144a95760"
+		if not show() then
+			return pending("actions tree-sitter parser is not installed")
+		end
+		for _, text in ipairs({ "^2026", "2026", "#01a2", "01a2" }) do
+			assert.are.equal("", (select(2, at(3, text))), text)
+		end
+	end)
+
 	it("gives every name a color from the theme, and keeps one you set", function()
 		vim.api.nvim_set_hl(0, "@clearhead.alias", { link = "Title" })
 		require("clearhead.highlights").setup()
