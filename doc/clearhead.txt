@@ -956,6 +956,11 @@ Start manually: >sh
                         priority, objective ref, context tags, all dates,
                         UUID
 
+                        Colors in the buffer come from the plugin's own
+                        query: each part has a name such as
+                        `@clearhead.alias`, listed in
+                        lua/clearhead/highlights.lua, that you can restyle
+
   Inlay Hints           Due-date countdown: "due in 3d", "due today",
                         "overdue 2d"
                         Completion age: "done 5d ago"

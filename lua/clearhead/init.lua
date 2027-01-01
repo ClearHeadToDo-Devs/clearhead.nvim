@@ -431,6 +431,7 @@ M._plugin_init = function()
 	-- Entry point: guarantees defaults (and any config.json/env overlay) are
 	-- resolved even when the user never calls setup().
 	ensure_config_loaded()
+	require("clearhead.highlights").setup()
 
 	local group = vim.api.nvim_create_augroup("clearhead", { clear = true })
 
