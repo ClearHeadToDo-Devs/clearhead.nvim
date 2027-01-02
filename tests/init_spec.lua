@@ -222,6 +222,22 @@ describe("clearhead", function()
 		assert.are.equal("work", clearhead._testing["charter-stem"](sub_readme))
 	end)
 
+	-- specifications/workspace.md, "Charter names from paths".
+	it("names the charter a file belongs to by its path", function()
+		local charters = vim.fn.tempname() .. "/sample-project/.clearhead/charters"
+		vim.fn.mkdir(charters .. "/work", "p")
+		for name, paths in pairs({
+			health = { "health.md", "health.actions", "health.habits.actions", "health.completed.actions" },
+			work = { "work/README.md", "work/next.actions", "work/next.habits.actions", "work/work.completed.actions" },
+			obs = { "work/obs.md", "work/obs.actions" },
+			["sample-project"] = { "README.md", "next.actions", "next.habits.actions", "next.completed.actions" },
+		}) do
+			for _, path in ipairs(paths) do
+				assert.are.equal(name, clearhead._testing["charter-stem"](charters .. "/" .. path), path)
+			end
+		end
+	end)
+
 	it("resolves the workspace cwd for both project and user workspaces", function()
 		local tmp = vim.fn.tempname()
 		-- Project workspace: cwd is the project dir (the parent of .clearhead/).
