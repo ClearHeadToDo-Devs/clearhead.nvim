@@ -1,5 +1,5 @@
 {
-  "$schema": "https://clearhead.dev/schemas/v0.8.0/charter_metadata.schema.json",
+  "$schema": "https://clearhead.dev/schemas/v0.16.0/charter_metadata.schema.json",
   "actions": {
     "019d7e8f-c159-7be3-b3fe-f07dc10f9b1d": {
       "created": "2026-05-25T21:00:09.557484204Z"
@@ -69,6 +69,13 @@
     }
   },
   "notes": {
+    "01a0b278-f496-7a91-a14d-4450e3355f3a": [
+      {
+        "at": "2027-01-02T04:27:10Z",
+        "by": "agent:claude",
+        "text": "Darrion decided: the tree stays read-only with specific functions, not an editable buffer like oil.nvim. An editable one would be ideal, but the more we do this, the more read-only with specific functions is needed to keep things understandable."
+      }
+    ],
     "01a0ccae-5a25-7675-8400-572301a068c3": [
       {
         "at": "2026-11-25T01:33:56Z",
