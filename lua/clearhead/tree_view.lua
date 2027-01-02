@@ -118,6 +118,121 @@ M.refresh = function(bufnr)
 	end)
 end
 
+local function warn(message)
+	vim.notify("clearhead: " .. message, vim.log.levels.WARN)
+end
+
+--- The charter node under the cursor and the workspace that owns it, or nil
+--- after saying why not.
+local function charter_line(bufnr)
+	bufnr = bufnr == 0 and vim.api.nvim_get_current_buf() or bufnr
+	local node = current_node(bufnr)
+	if not (node and node.kind == "charter") then
+		warn("put the cursor on a charter.")
+		return nil
+	end
+	local path = source_path(node)
+	local place = path and require("clearhead")._charter_place(path)
+	if not place then
+		warn("this charter has no workspace to run in.")
+		return nil
+	end
+	return bufnr, node, place.cwd
+end
+
+--- Run one clearhead command in `cwd`; on success redraw the tree.
+local function run(bufnr, cwd, args)
+	local bin = require("clearhead.config").get_bin_path()
+	if not bin then
+		vim.notify("clearhead binary not found.", vim.log.levels.ERROR)
+		return
+	end
+	local done = vim.system(vim.list_extend({ bin }, args), { cwd = cwd, text = true }):wait()
+	if done.code ~= 0 then
+		vim.notify(
+			("clearhead %s %s failed.\n%s"):format(args[1], args[2], vim.trim(done.stderr or "")),
+			vim.log.levels.ERROR
+		)
+		return
+	end
+	local out = vim.trim(done.stdout or "")
+	if args[1] == "jot" and out ~= "" then
+		vim.notify(out)
+	end
+	vim.cmd("silent! checktime")
+	M.refresh(bufnr)
+end
+
+local function ref(node)
+	return "#" .. node.id:gsub("^urn:uuid:", "")
+end
+
+local function ask(prompt, text, fn)
+	if text ~= nil then
+		fn(text)
+		return
+	end
+	vim.ui.input({ prompt = prompt }, function(answer)
+		if answer and vim.trim(answer) ~= "" then
+			fn(vim.trim(answer))
+		end
+	end)
+end
+
+local STATES = { "new", "active", "blocked", "closed", "cancelled" }
+
+--- Set the state of the charter on the cursor's line; ask when none is given.
+M.set_state = function(bufnr, state)
+	local buf, node, cwd = charter_line(bufnr)
+	if not buf then
+		return
+	end
+	local function apply(choice)
+		if choice then
+			run(buf, cwd, { "update", "charter", ref(node), "--state", choice })
+		end
+	end
+	if state then
+		apply(state)
+	else
+		vim.ui.select(STATES, { prompt = "State of " .. node.name .. ": " }, apply)
+	end
+end
+
+M.close = function(bufnr)
+	local buf, node, cwd = charter_line(bufnr)
+	if buf then
+		run(buf, cwd, { "close", "charter", ref(node) })
+	end
+end
+
+M.archive = function(bufnr)
+	local buf, node, cwd = charter_line(bufnr)
+	if buf then
+		run(buf, cwd, { "archive", "charter", ref(node) })
+	end
+end
+
+--- Make a charter under the one on the cursor's line.
+M.new_charter = function(bufnr, title)
+	local buf, node, cwd = charter_line(bufnr)
+	if buf then
+		ask("New charter under " .. node.name .. ": ", title, function(text)
+			run(buf, cwd, { "add", "charter", "--parent", ref(node), "--", text })
+		end)
+	end
+end
+
+--- Jot a note on the charter on the cursor's line.
+M.jot = function(bufnr, text)
+	local buf, node, cwd = charter_line(bufnr)
+	if buf then
+		ask("Note: ", text, function(note)
+			run(buf, cwd, { "jot", "charter", ref(node), "--", note })
+		end)
+	end
+end
+
 local function configure_buffer(bufnr, name, tree)
 	states[bufnr] = { name = name, tree = tree, collapsed = {} }
 	vim.api.nvim_buf_set_name(bufnr, "clearhead://tree/" .. name)
@@ -139,6 +254,21 @@ local function configure_buffer(bufnr, name, tree)
 	map("r", function()
 		M.refresh(bufnr)
 	end, "Refresh work tree")
+	map("s", function()
+		M.set_state(bufnr)
+	end, "Set charter state")
+	map("c", function()
+		M.new_charter(bufnr)
+	end, "New charter under this one")
+	map("C", function()
+		M.close(bufnr)
+	end, "Close charter")
+	map("A", function()
+		M.archive(bufnr)
+	end, "Archive charter")
+	map("J", function()
+		M.jot(bufnr)
+	end, "Jot a note on charter")
 	map("q", "<cmd>close<cr>", "Close work tree")
 end
 

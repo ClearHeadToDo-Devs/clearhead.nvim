@@ -27,7 +27,7 @@ The plugin works without calling `setup()`. Commands are registered from `plugin
 
 Use `:Clearhead add action` for a floating capture outline. Enter a root action, indent any subtasks, and press `<C-s>` to append the whole structure to the default capture file (the root charter's `charters/next.actions`, or `nvim_inbox_file` if set). Blank lines and optional Markdown bullets are ignored.
 
-Use `:Clearhead query tree` for a graph-backed charter/action work map. The read-only view opens source files with `<CR>`, toggles branches with `<Space>`, and re-runs the tree query with `r`.
+Use `:Clearhead query tree` for a graph-backed charter/action work map. The read-only view opens source files with `<CR>`, toggles branches with `<Space>`, and re-runs the tree query with `r`. On a charter line, `s` sets its state, `c` adds a charter under it, `C` closes it, `A` archives it and `J` jots a note; each runs one `clearhead` command in the workspace that owns the line and redraws the tree.
 
 Use `:Clearhead jot <text>` to record a note on the current charter, and `:Clearhead debug` to see which workspace the CLI resolved and why.
 
