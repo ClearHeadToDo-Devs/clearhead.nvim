@@ -154,6 +154,14 @@ M.charter = {
 		end,
 	},
 	{
+		"charter-actions",
+		"<localleader>g",
+		"Go to this charter's actions file",
+		function()
+			ch().open_charter_actions(0)
+		end,
+	},
+	{
 		"open-inbox",
 		"<localleader>i",
 		"Open default capture file",

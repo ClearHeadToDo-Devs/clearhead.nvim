@@ -99,6 +99,7 @@ The full list is in `:h clearhead-mappings`.
 
 When you open a charter markdown file (`charters/*.md` or `charters/**/README.md`), charter-scoped mappings are available there too, including:
 
+- `<localleader>g` go to the charter's actions file (`README.md` → `next.actions`, `<name>.md` → `<name>.actions`)
 - `<localleader>A` archive current charter
 - `<localleader>C` close current charter
 - `<localleader>m` move the action, or the selected ones, to another charter or a new one

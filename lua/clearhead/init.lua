@@ -933,6 +933,25 @@ M.open_inbox = function(winnr)
 	set_window_cwd(winnr, root)
 end
 
+--- From a charter document, open the actions file that belongs to it:
+--- `README.md` goes to the `next.actions` beside it, `<name>.md` to `<name>.actions`.
+--- winnr: window handle (0 = current window)
+M.open_charter_actions = function(winnr)
+	local path = vim.api.nvim_buf_get_name(0)
+	if not charter_workspace_root(path) then
+		vim.notify("clearhead: not a charter document", vim.log.levels.WARN)
+		return
+	end
+	local dir = vim.fn.fnamemodify(path, ":h")
+	local tail = vim.fn.fnamemodify(path, ":t")
+	local target = dir .. "/" .. (tail == "README.md" and "next" or vim.fn.fnamemodify(tail, ":r")) .. ".actions"
+	if vim.fn.filereadable(target) == 0 then
+		vim.notify("clearhead: no actions file for this charter (" .. vim.fn.fnamemodify(target, ":t") .. ")", vim.log.levels.WARN)
+		return
+	end
+	open_file_in_win(winnr, target)
+end
+
 --- Open the workspace data directory in the given window.
 --- winnr: window handle (0 = current window)
 M.open_workspace = function(winnr)

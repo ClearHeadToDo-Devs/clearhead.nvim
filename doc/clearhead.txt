@@ -697,6 +697,9 @@ Notes ~
                                              cursor (|clearhead.jot_action()|);
                                              asks for the text. Also works on a
                                              quickfix entry if you map it there.
+  `<localleader>g`        `charter-actions`    From a charter document, open its actions
+                                             file: `README.md` to the `next.actions`
+                                             beside it, `<name>.md` to `<name>.actions`.
   `<localleader>J`        `charter-jot`        Jot a note on the current charter,
                                              from its document or its actions file
                                              (|clearhead.jot()|); asks for the text.
